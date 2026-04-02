@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calendar System</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- AUTH SCREEN -->
+  <div id="auth-screen" class="screen">
+    <div class="auth-card">
+      <h1 class="logo">&#128197; Calendar</h1>
+      <div class="tab-row">
+        <button class="tab active" id="tab-login" onclick="switchTab('login')">Login</button>
+        <button class="tab" id="tab-register" onclick="switchTab('register')">Register</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="login-form" class="auth-form" onsubmit="handleLogin(event)">
+        <input type="email" placeholder="Email" id="login-email" required />
+        <input type="password" placeholder="Password" id="login-password" required />
+        <button type="submit" class="btn-primary">Login</button>
+        <p id="login-error" class="error-msg"></p>
+      </form>
+
+      <!-- Register Form -->
+      <form id="register-form" class="auth-form hidden" onsubmit="handleRegister(event)">
+        <input type="text" placeholder="Full Name" id="reg-name" required />
+        <input type="email" placeholder="Email" id="reg-email" required />
+        <input type="password" placeholder="Password (min 6 chars)" id="reg-password" required minlength="6" />
+        <select id="reg-timezone">
+          <option value="UTC">UTC</option>
+          <option value="America/New_York">America/New_York (EST)</option>
+          <option value="America/Los_Angeles">America/Los_Angeles (PST)</option>
+          <option value="Europe/London">Europe/London (GMT)</option>
+          <option value="Europe/Paris">Europe/Paris (CET)</option>
+          <option value="Asia/Kolkata">Asia/Kolkata (IST)</option>
+          <option value="Asia/Tokyo">Asia/Tokyo (JST)</option>
+          <option value="Asia/Shanghai">Asia/Shanghai (CST)</option>
+          <option value="Australia/Sydney">Australia/Sydney (AEST)</option>
+        </select>
+        <button type="submit" class="btn-primary">Create Account</button>
+        <p id="register-error" class="error-msg"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- APP SCREEN -->
+  <div id="app-screen" class="screen hidden">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <span class="logo-sm">&#128197; Calendar</span>
+        <button class="icon-btn" onclick="logout()" title="Logout">&#x2715;</button>
+      </div>
+
+      <button class="btn-primary new-event-btn" onclick="openEventModal()">+ New Event</button>
+
+      <div class="mini-cal-section">
+        <div class="mini-nav">
+          <button onclick="miniPrev()">&#8592;</button>
+          <span id="mini-month-label"></span>
+          <button onclick="miniNext()">&#8594;</button>
+        </div>
+        <div id="mini-cal"></div>
+      </div>
+
+      <div class="calendars-section">
+        <div class="section-header">
+          <span>My Calendars</span>
+          <button class="icon-btn" onclick="openCalendarModal()" title="Add calendar">+</button>
+        </div>
+        <ul id="calendar-list"></ul>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+      <div class="top-bar">
+        <div class="nav-row">
+          <button class="icon-btn" onclick="prevMonth()">&#8592;</button>
+          <h2 id="current-month-label"></h2>
+          <button class="icon-btn" onclick="nextMonth()">&#8594;</button>
+        </div>
+        <button class="btn-outline" onclick="goToday()">Today</button>
+      </div>
+
+      <!-- Calendar Grid -->
+      <div class="cal-grid">
+        <div class="day-header">Sun</div>
+        <div class="day-header">Mon</div>
+        <div class="day-header">Tue</div>
+        <div class="day-header">Wed</div>
+        <div class="day-header">Thu</div>
+        <div class="day-header">Fri</div>
+        <div class="day-header">Sat</div>
+        <div id="cal-cells"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- EVENT MODAL -->
+  <div id="event-modal" class="modal-overlay hidden" onclick="closeOnBackdrop(event, 'event-modal')">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="event-modal-title">New Event</h3>
+        <button class="icon-btn" onclick="closeModal('event-modal')">&#x2715;</button>
+      </div>
+      <form onsubmit="handleSaveEvent(event)">
+        <div class="form-group">
+          <label>Title *</label>
+          <input type="text" id="ev-title" required placeholder="Event title" />
+        </div>
+        <div class="form-group">
+          <label>Calendar *</label>
+          <select id="ev-calendar"></select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Start *</label>
+            <input type="datetime-local" id="ev-start" required />
+          </div>
+          <div class="form-group">
+            <label>End *</label>
+            <input type="datetime-local" id="ev-end" required />
+          </div>
+        </div>
+        <div class="form-group checkbox-group">
+          <input type="checkbox" id="ev-allday" onchange="toggleAllDay()" />
+          <label for="ev-allday">All Day</label>
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <textarea id="ev-description" rows="2" placeholder="Optional description"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Location</label>
+          <input type="text" id="ev-location" placeholder="Optional location" />
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="ev-status">
+            <option value="confirmed">Confirmed</option>
+            <option value="tentative">Tentative</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </div>
+        <p id="event-error" class="error-msg"></p>
+        <div class="modal-actions">
+          <button type="button" id="delete-btn" class="btn-danger hidden" onclick="handleDeleteEvent()">Delete</button>
+          <div>
+            <button type="button" class="btn-outline" onclick="closeModal('event-modal')">Cancel</button>
+            <button type="submit" class="btn-primary">Save</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CALENDAR MODAL -->
+  <div id="calendar-modal" class="modal-overlay hidden" onclick="closeOnBackdrop(event, 'calendar-modal')">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>New Calendar</h3>
+        <button class="icon-btn" onclick="closeModal('calendar-modal')">&#x2715;</button>
+      </div>
+      <form onsubmit="handleSaveCalendar(event)">
+        <div class="form-group">
+          <label>Name *</label>
+          <input type="text" id="cal-name" required placeholder="Calendar name" />
+        </div>
+        <div class="form-group">
+          <label>Color</label>
+          <input type="color" id="cal-color" value="#4f8ef7" />
+        </div>
+        <p id="calendar-error" class="error-msg"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn-outline" onclick="closeModal('calendar-modal')">Cancel</button>
+          <button type="submit" class="btn-primary">Create</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
